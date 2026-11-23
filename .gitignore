@@ -1,0 +1,17 @@
+# AWS credentials and private keys
+*.pem
+*.key
+.aws/
+.env
+
+# Backup archives
+backups/
+*.tar.gz
+
+# Logs
+logs/
+*.log
+
+# Temporary files
+*.tmp
+*.swp
