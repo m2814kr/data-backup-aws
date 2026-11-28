@@ -57,6 +57,16 @@ log_message "Uploading backup to AWS EC2"
 scp -i "$SSH_KEY" \
     "$BACKUP_DIR/$BACKUP_FILE" \
     "$EC2_USER@$EC2_HOST:$REMOTE_DIR/"
+# =====================================
+# Backup Retention Policy
+# Keep only last 7 days of backups
+# =====================================
+
+log_message "Starting remote backup cleanup"
+
+ssh -i "$SSH_KEY" \
+    "$EC2_USER@$EC2_HOST" \
+    "find '$REMOTE_DIR' -maxdepth 1 -type f -name 'backup_*.tar.gz' -mmin +10080 -print -delete"
 
 log_message "Backup uploaded successfully"
 
