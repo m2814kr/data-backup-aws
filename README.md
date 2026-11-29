@@ -1,103 +1,109 @@
-
-# Automated Local to AWS EC2 Backup System
+# AWS Automated Backup and Restore System
 
 ## Project Overview
 
-This project automates the backup of local files and
-folders from a Windows WSL Ubuntu environment to an
-AWS EC2 Linux server using Bash shell scripting.
-
-## Technologies Used
-
-- Linux (Ubuntu WSL)
-- Bash Shell Scripting
-- AWS EC2
-- SSH
-- SCP
-- Tar and Gzip
-- Git and GitHub
-- Cron
+This project automates the backup of local files from a WSL Ubuntu environment to an AWS EC2 instance using Bash scripting. It includes scheduled backups, remote storage, backup retention, SHA-256 integrity verification, and restore functionality.
 
 ## Architecture
 
-Local WSL Machine
-       |
-       v
-   Bash Script
-       |
-       v
-  Tar + Gzip
-       |
-       v
-   SSH / SCP
-       |
-       v
- AWS EC2 Server
-       |
-       v
- Remote Backup Storage
+- **Local Environment:** WSL Ubuntu
+- **Cloud Platform:** AWS
+- **Compute:** Amazon EC2 (Ubuntu)
+- **Automation:** Bash Shell Scripting
+- **Scheduling:** Cron
+- **File Transfer:** SSH and SCP
+- **Integrity:** SHA-256 checksum
+- **Version Control:** Git and GitHub
 
-## Features
+## Project Features
 
-- Automated file and folder backup
-- Compression using tar and gzip
-- Timestamp-based backup filenames
-- Secure transfer using SSH/SCP
-- Backup logs
-- Error handling
-- Daily scheduling using Cron (planned)
+1. Automated backup creation using `backup.sh`.
+2. Secure transfer of backup archives to AWS EC2 using SCP.
+3. Scheduled backups using Cron.
+4. Automatic deletion of backups older than 7 days.
+5. SHA-256 checksum generation and verification.
+6. Backup restoration using `restore.sh`.
+7. Logging of backup and restore activities.
+8. GitHub version control.
 
 ## Project Structure
 
+```text
 aws-backup-project/
-|
-|-- scripts/
-|   |-- backup.sh
-|
-|-- backups/
-|-- logs/
-|-- .gitignore
-|-- README.md
+├── scripts/
+│   ├── backup.sh
+│   └── restore.sh
+├── backups/
+├── logs/
+├── .gitignore
+└── README.md
+```
 
-## Setup
+## Setup Requirements
 
-### 1. Install dependencies
+- Ubuntu on WSL
+- AWS account
+- AWS EC2 Ubuntu instance
+- SSH private key
+- Git
+- Cron
+- Bash utilities: tar, sha256sum, ssh and scp
 
-sudo apt update
-sudo apt install openssh-client tar gzip git cron -y
+## Configuration
 
-### 2. Configure SSH
+Set your EC2 public IP when running the scripts:
 
-Place your EC2 private key inside ~/.ssh/
+```bash
+EC2_HOST="YOUR_EC2_PUBLIC_IP" /bin/bash scripts/backup.sh
+```
 
-chmod 400 ~/.ssh/backup-key.pem
+For restoration:
 
-### 3. Configure EC2
+```bash
+EC2_HOST="YOUR_EC2_PUBLIC_IP" /bin/bash scripts/restore.sh
+```
 
-Create the remote backup directory:
+Replace `YOUR_EC2_PUBLIC_IP` with your EC2 instance's public IP.
 
-mkdir -p ~/remote-backups
+## Cron Scheduling
 
-### 4. Run backup
+Example daily backup at 2 AM:
 
-cd ~/aws-backup-project
+```cron
+0 2 * * * EC2_HOST=YOUR_EC2_PUBLIC_IP /bin/bash /home/devops/aws-backup-project/scripts/backup.sh >> /home/devops/aws-backup-project/logs/cron.log 2>&1
+```
 
-EC2_HOST="YOUR_EC2_PUBLIC_IP" ./scripts/backup.sh
+Note: Cron jobs in WSL run only while the WSL environment and Cron service are active.
 
-## Verify Backup
+## Backup Retention
 
-Login to EC2:
+The project keeps backups for the latest 7 days and removes older backup archives and their checksum files from EC2.
 
-ssh -i ~/.ssh/backup-key.pem ubuntu@YOUR_EC2_PUBLIC_IP
+## Security
 
-Check:
+- SSH key-based authentication.
+- Private SSH keys excluded from Git.
+- Backup archives and logs excluded from Git.
+- SHA-256 integrity verification before restoration.
+- Restored data extracted into a separate directory.
 
-ls -lh ~/remote-backups/
+## Learning Outcomes
+
+- Linux shell scripting
+- AWS EC2 management
+- SSH and SCP
+- Cron job automation
+- Backup and restore workflows
+- Data integrity verification
+- Git and GitHub
+
+## Future Improvements
+
+- Email or SNS notifications.
+- AWS S3 backup storage.
+- CloudWatch monitoring.
+- Automated restore testing.
 
 ## Author
 
-Mohit
-
-## Project Type
-
-DevOps / Cloud Automation Project
+Created as a hands-on DevOps learning project
