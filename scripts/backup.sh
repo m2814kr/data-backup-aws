@@ -54,19 +54,28 @@ log_message "Backup archive created: $BACKUP_FILE"
 # Upload backup to AWS EC2
 log_message "Uploading backup to AWS EC2"
 
+# Generate SHA-256 checksum
+log_message "Generating backup checksum..."
+
+(
+    cd "$BACKUP_DIR"
+    sha256sum "$BACKUP_FILE" > "$BACKUP_FILE.sha256"
+)
+
+log_message "Checksum generated successfully."
+
 scp -i "$SSH_KEY" \
     "$BACKUP_DIR/$BACKUP_FILE" \
+    "$BACKUP_DIR/$BACKUP_FILE.sha256" \
     "$EC2_USER@$EC2_HOST:$REMOTE_DIR/"
-# =====================================
+
 # Backup Retention Policy
 # Keep only last 7 days of backups
-# =====================================
-
 log_message "Starting remote backup cleanup"
 
 ssh -i "$SSH_KEY" \
     "$EC2_USER@$EC2_HOST" \
-    "find '$REMOTE_DIR' -maxdepth 1 -type f -name 'backup_*.tar.gz' -mmin +10080 -print -delete"
+    "find '$REMOTE_DIR' -maxdepth 1 -type f -name 'backup_*.tar.gz.sha256' -mmin +10080 -delete"
 
 log_message "Backup uploaded successfully"
 

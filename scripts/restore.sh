@@ -3,10 +3,7 @@
 
 set -Eeuo pipefail
 
-# =====================================
 # Configuration
-# =====================================
-
 PROJECT_DIR="$HOME/aws-backup-project"
 LOG_DIR="$PROJECT_DIR/logs"
 DOWNLOAD_DIR="$HOME/restore-downloads"
@@ -21,29 +18,20 @@ mkdir -p "$LOG_DIR" "$DOWNLOAD_DIR" "$RESTORE_BASE_DIR"
 
 LOG_FILE="$LOG_DIR/restore.log"
 
-# =====================================
 # Logging
-# =====================================
-
 log_message() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
 }
 
 trap 'log_message "ERROR: Restore failed at line $LINENO"' ERR
 
-# =====================================
 # Validate SSH key
-# =====================================
-
 if [[ ! -f "$SSH_KEY" ]]; then
     log_message "ERROR: SSH key not found: $SSH_KEY"
     exit 1
 fi
 
-# =====================================
 # Fetch available backups from EC2
-# =====================================
-
 log_message "Fetching available backups from EC2..."
 
 REMOTE_FILES=$(ssh -i "$SSH_KEY" \
@@ -57,10 +45,7 @@ fi
 
 mapfile -t BACKUP_LIST <<< "$REMOTE_FILES"
 
-# =====================================
 # Select backup
-# =====================================
-
 if [[ $# -ge 1 ]]; then
     BACKUP_FILE="$1"
 
@@ -91,10 +76,7 @@ fi
 
 log_message "Selected backup: $BACKUP_FILE"
 
-# =====================================
 # Download backup from EC2
-# =====================================
-
 LOCAL_ARCHIVE="$DOWNLOAD_DIR/$BACKUP_FILE"
 
 log_message "Downloading backup from EC2..."
@@ -103,12 +85,28 @@ scp -i "$SSH_KEY" \
     "$EC2_USER@$EC2_HOST:$REMOTE_DIR/$BACKUP_FILE" \
     "$LOCAL_ARCHIVE"
 
+# Download checksum file
+log_message "Downloading checksum file..."
+
+scp -i "$SSH_KEY" \
+    "$EC2_USER@$EC2_HOST:$REMOTE_DIR/$BACKUP_FILE.sha256" \
+    "$LOCAL_ARCHIVE.sha256"
+
+log_message "Checksum downloaded successfully."
+
 log_message "Backup downloaded successfully."
 
-# =====================================
-# Validate archive
-# =====================================
+# Verify SHA-256 checksum
+log_message "Verifying backup checksum..."
 
+(
+    cd "$DOWNLOAD_DIR"
+    sha256sum -c "$BACKUP_FILE.sha256"
+)
+
+log_message "Checksum verification successful."
+
+# Validate archive
 log_message "Validating backup archive..."
 
 tar -tzf "$LOCAL_ARCHIVE" > /dev/null
@@ -126,10 +124,7 @@ done < <(tar -tzf "$LOCAL_ARCHIVE")
 
 log_message "Archive validation successful."
 
-# =====================================
 # Extract to a new restore directory
-# =====================================
-
 TIMESTAMP=$(date '+%Y%m%d_%H%M%S')
 RESTORE_DIR="$RESTORE_BASE_DIR/restore_$TIMESTAMP"
 
