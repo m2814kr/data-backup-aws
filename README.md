@@ -6,6 +6,7 @@ This project automates the backup of local files from a WSL Ubuntu environment t
 
 ## Architecture
 
+![Project Architecture](docs/Architecture.png)
 - **Local Environment:** WSL Ubuntu
 - **Cloud Platform:** AWS
 - **Compute:** Amazon EC2 (Ubuntu)
